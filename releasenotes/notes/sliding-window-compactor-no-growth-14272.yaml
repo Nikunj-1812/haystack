@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    ``SlidingWindowCompactor`` now declines compaction when inserting its omission note would not reduce the
+    conversation's token count. This prevents repeated compaction from increasing context usage.

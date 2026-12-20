@@ -185,9 +185,9 @@ class TestSlidingWindowCompactor:
                 text="Earlier messages were removed.", meta={_COMPACTION_META_KEY: {"strategy": "sliding_window"}}
             ),
             tool_call("c1"),
-            tool_result(result="first result", call_id="c1"),
+            tool_result(result="first result " * 10, call_id="c1"),
             tool_call("c2"),
-            tool_result(result="second result", call_id="c2"),
+            tool_result(result="second result " * 10, call_id="c2"),
         ]
         compacted = SlidingWindowCompactor().compact(messages=messages, target_tokens=SMALLEST, token_counter=COUNTER)
         assert compacted is not None
@@ -224,10 +224,10 @@ class TestSlidingWindowCompactor:
             ChatMessage.from_user(text="current task"),
             ChatMessage.from_user(text="3 steps remaining.", meta={_SYSTEM_REMINDER_META_KEY: True}),
             tool_call("c1"),
-            tool_result(result="first result", call_id="c1"),
+            tool_result(result="first result " * 10, call_id="c1"),
             ChatMessage.from_user(text="2 steps remaining.", meta={_SYSTEM_REMINDER_META_KEY: True}),
             tool_call("c2"),
-            tool_result(result="second result", call_id="c2"),
+            tool_result(result="second result " * 10, call_id="c2"),
             # Added for the LLM call about to happen, so there is no reply to it yet.
             ChatMessage.from_user(text="This is your last step.", meta={_SYSTEM_REMINDER_META_KEY: True}),
         ]
@@ -435,6 +435,19 @@ class TestSlidingWindowCompactor:
         assert isinstance(restored, SlidingWindowCompactor)
         assert restored.min_keep_steps == 7
         assert restored.omission_note == "Dropped {num_removed}."
+
+    def test_returns_none_when_omission_note_would_not_shrink_conversation(self):
+        messages = [
+            ChatMessage.from_system(text="You are a helpful assistant."),
+            ChatMessage.from_user(text="hi"),
+            ChatMessage.from_assistant(text="hello!"),
+            ChatMessage.from_user(text="Summarize my pending tasks."),
+        ]
+        compacted = SlidingWindowCompactor(min_keep_steps=0).compact(
+            messages=messages, target_tokens=SMALLEST, token_counter=COUNTER
+        )
+
+        assert compacted is None
 
 
 class TestSlidingWindowCompactorAsync:
